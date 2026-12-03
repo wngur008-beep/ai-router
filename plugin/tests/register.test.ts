@@ -58,6 +58,15 @@ test('isFollowUp only matches plain acknowledgements', () => {
   expect(isFollowUp('fix it')).toBe(false)
 })
 
+test('isFollowUp recognizes Korean acknowledgements', () => {
+  for (const t of ['ㅇㅋ', 'ㄱㄱ', '응', '네네', '좋아요', '고마워ㅎㅎ', '계속해줘', '계속 진행해 줘', '그렇게 해줘', 'ㅇㅋ 고마워~', '확인했어요!']) {
+    expect(isFollowUp(t)).toBe(true)
+  }
+  for (const t of ['응 근데 테스트도 추가해줘', '좋아 이제 로그인 버그 고쳐', '계속 에러가 나', '네 번째 파일 열어줘', '다음 단계 설계해줘']) {
+    expect(isFollowUp(t)).toBe(false)
+  }
+})
+
 test('skips the router for a follow-up and keeps the previous decision', async ($: any, on: any) => {
   const seen: { model?: string; effort?: unknown }[] = []
   const calls = { count: 0 }
@@ -74,7 +83,7 @@ test('/auto-route log reports the recorded decisions', async ($: any, on: any) =
   await $.prompt.submit({ text: 'what does ls -la do', wait: false })
   await $.prompt.submit({ text: 'thanks', wait: false })
   const r = await $.command.run({ command: 'auto-route', args: 'log' })
-  expect(r.text).toContain('2 decisions (1 without a router call)')
+  expect(r.text).toContain('결정 2개 (라우터 호출 없이 1개)')
   expect(r.text).toContain('haiku/low: 2')
 })
 
@@ -130,8 +139,8 @@ test('flags the status as stale when the router fails after a first decision', a
   on('ui.status', (_: unknown, e: unknown) => (statuses.push(JSON.stringify(e)), { value: undefined }))
   await $.prompt.submit({ text: 'the session randomly expires', wait: false })
   await $.prompt.submit({ text: 'now explain the cause in detail', wait: false })
-  expect(statuses[0]).not.toContain('stale')
-  expect(statuses[1]).toContain('opus/high (stale)')
+  expect(statuses[0]).not.toContain('이전 결정')
+  expect(statuses[1]).toContain('opus/high (이전 결정)')
 })
 
 test('sends the previous answer to the router as context', async ($: any, on: any) => {
@@ -154,7 +163,7 @@ test('concurrent follow-ups all reach the log', async ($: any, on: any) => {
   await $.prompt.submit({ text: 'what does ls -la do', wait: false })
   await Promise.all(Array.from({ length: 20 }, () => $.prompt.submit({ text: 'ok', wait: false })))
   const r = await $.command.run({ command: 'auto-route', args: 'log' })
-  expect(r.text).toContain('21 decisions (20 without a router call)')
+  expect(r.text).toContain('결정 21개 (라우터 호출 없이 20개)')
 })
 
 test('keeps only the last 500 decisions', async ($: any, on: any) => {
@@ -162,7 +171,7 @@ test('keeps only the last 500 decisions', async ($: any, on: any) => {
   await $.prompt.submit({ text: 'what does ls -la do', wait: false })
   for (let i = 0; i < 504; i++) await $.prompt.submit({ text: 'ok', wait: false })
   const r = await $.command.run({ command: 'auto-route', args: 'log' })
-  expect(r.text).toContain('500 decisions')
+  expect(r.text).toContain('결정 500개')
 })
 
 test('still reads the log stored under the former single key', async ($: any, on: any) => {
@@ -172,7 +181,7 @@ test('still reads the log stored under the former single key', async ($: any, on
   on('ui.status', () => ({ value: undefined }))
   await $.prompt.submit({ text: 'what does ls -la do', wait: false })
   const r = await $.command.run({ command: 'auto-route', args: 'log' })
-  expect(r.text).toContain('2 decisions')
+  expect(r.text).toContain('결정 2개')
   expect(r.text).toContain('opus/max: 1')
 })
 
@@ -184,7 +193,7 @@ test('/auto-route pin applies the pair without calling the router', async ($: an
   const calls = { count: 0 }
   hooks(on, ROUTED, seen, calls)
   const r = await run($, 'pin opus high')
-  expect(r.text).toBe('auto-route pinned to opus/high')
+  expect(r.text).toBe('auto-route를 opus/high(으)로 고정했어요')
   await $.prompt.submit({ text: 'rename this variable', wait: false })
   await step($)
   expect(calls.count).toBe(0)
@@ -194,20 +203,20 @@ test('/auto-route pin applies the pair without calling the router', async ($: an
 test('/auto-route pin respects the plugin ceilings and says so', { options: { maxModel: 'sonnet' } }, async ($: any, on: any) => {
   hooks(on, ROUTED, [])
   const r = await run($, 'pin opus high')
-  expect(r.text).toContain('pinned to sonnet/high')
-  expect(r.text).toContain('opus/high requested')
+  expect(r.text).toContain('sonnet/high(으)로 고정했어요')
+  expect(r.text).toContain('opus/high를 요청했지만')
 })
 
 test('/auto-route pin rejects an unknown pair', async ($: any, on: any) => {
   hooks(on, ROUTED, [])
-  expect((await run($, 'pin fable max')).text).toContain('usage: /auto-route pin')
-  expect((await run($, 'pin opus')).text).toContain('usage: /auto-route pin')
+  expect((await run($, 'pin fable max')).text).toContain('사용법: /auto-route pin')
+  expect((await run($, 'pin opus')).text).toContain('사용법: /auto-route pin')
 })
 
 test('/auto-route unpin resumes routing', async ($: any, on: any) => {
   const calls = { count: 0 }
   hooks(on, ROUTED, [], calls)
-  expect((await run($, 'unpin')).text).toBe('auto-route: nothing is pinned')
+  expect((await run($, 'unpin')).text).toBe('auto-route: 고정된 설정이 없어요')
   await run($, 'pin opus high')
   await run($, 'unpin')
   await $.prompt.submit({ text: 'what does ls -la do', wait: false })
@@ -218,7 +227,7 @@ test('/auto-route off drops the pin', async ($: any, on: any) => {
   hooks(on, ROUTED, [])
   await run($, 'pin opus high')
   await run($, 'off')
-  expect((await run($, 'status')).text).toContain('decision: none yet')
+  expect((await run($, 'status')).text).toContain('현재 결정: 아직 없음')
 })
 
 test('/auto-route status reports the state, the pin and the limits', { options: { minModel: 'sonnet', logPrompts: false } }, async ($: any, on: any) => {
@@ -227,29 +236,29 @@ test('/auto-route status reports the state, the pin and the limits', { options: 
     'auto-route: enabled\ndecision: none yet\nlimits: sonnet/low to opus/max\nprompts in the log: no',
   )
   await run($, 'pin sonnet medium')
-  expect((await run($, 'status')).text).toContain('decision: sonnet/medium (pinned)')
+  expect((await run($, 'status')).text).toContain('현재 결정: sonnet/medium (고정됨)')
 })
 
 test('/auto-route log clear empties the log', async ($: any, on: any) => {
   hooks(on, ROUTED, [])
   await $.prompt.submit({ text: 'what does ls -la do', wait: false })
   await $.prompt.submit({ text: 'ok', wait: false })
-  expect((await run($, 'log clear')).text).toBe('auto-route log cleared (2 decisions)')
-  expect((await run($, 'log')).text).toContain('no decision recorded yet')
+  expect((await run($, 'log clear')).text).toBe('auto-route 기록을 지웠어요 (결정 2개)')
+  expect((await run($, 'log')).text).toContain('아직 기록된 결정이 없어요')
 })
 
 test('logPrompts off keeps the decisions but not the prompt text', { options: { logPrompts: false } }, async ($: any, on: any) => {
   hooks(on, ROUTED, [])
   await $.prompt.submit({ text: 'my secret prompt', wait: false })
   const r = await run($, 'log')
-  expect(r.text).toContain('1 decisions')
+  expect(r.text).toContain('결정 1개')
   expect(r.text).not.toContain('secret')
 })
 
 test('an unknown /auto-route argument shows the usage and changes nothing', async ($: any, on: any) => {
   hooks(on, ROUTED, [])
-  expect((await run($, 'bogus')).text).toContain('usage: /auto-route')
-  expect((await run($, 'status')).text).toContain('auto-route: enabled')
+  expect((await run($, 'bogus')).text).toContain('사용법: /auto-route')
+  expect((await run($, 'status')).text).toContain('auto-route: 켜짐')
 })
 
 test('isFollowUp accepts French and English acknowledgements, alone or combined', () => {
@@ -264,7 +273,7 @@ test('holdModel switches up at once and down only on the second lower decision i
   expect(holdModel(D('opus'), undefined, 0)).toEqual({ decision: D('opus'), lowerStreak: 0 })
   const first = holdModel(D('haiku', 'high'), D('opus'), 0)
   expect(first.decision).toMatchObject({ model: 'opus', effort: 'high' })
-  expect(first.decision.reason).toContain('keeping opus')
+  expect(first.decision.reason).toContain('opus 유지')
   expect(first.lowerStreak).toBe(1)
   expect(holdModel(D('haiku'), D('opus'), 1)).toEqual({ decision: D('haiku'), lowerStreak: 0 })
 })

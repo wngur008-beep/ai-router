@@ -1,6 +1,13 @@
 {
-  "name": "ai-router",
-  "description": "Automatic model and effort routing for Claude Code",
-  "owner": { "name": "DoctorPok42" },
-  "plugins": [{ "name": "auto-route", "source": "./" }]
+  "name": "ai-router-ko",
+  "description": "Claude Code 모델·Effort 자동 선택 (한국어 포크)",
+  "owner": {
+    "name": "wngur008-beep"
+  },
+  "plugins": [
+    {
+      "name": "auto-route",
+      "source": "./"
+    }
+  ]
 }

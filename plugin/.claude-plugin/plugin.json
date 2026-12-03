@@ -1,15 +1,15 @@
 {
   "name": "auto-route",
-  "version": "1.0.0",
-  "description": "Automatically picks the model and effort of each prompt using Claude Haiku",
+  "version": "1.1.0",
+  "description": "Claude Haiku가 프롬프트마다 모델과 Effort를 자동으로 골라 줍니다 (DoctorPok42/ai-router 포크, 한국어·사용량 절약형)",
   "author": {
-    "name": "DoctorPok42"
+    "name": "wngur008-beep"
   },
   "userConfig": {
     "minModel": {
       "type": "string",
-      "title": "Minimum model",
-      "description": "Least capable model the router may pick",
+      "title": "최소 모델",
+      "description": "라우터가 고를 수 있는 가장 낮은 모델",
       "default": "haiku",
       "options": [
         "haiku",
@@ -19,8 +19,8 @@
     },
     "maxModel": {
       "type": "string",
-      "title": "Maximum model",
-      "description": "Most capable model the router may pick",
+      "title": "최대 모델",
+      "description": "라우터가 고를 수 있는 가장 높은 모델",
       "default": "opus",
       "options": [
         "haiku",
@@ -30,8 +30,8 @@
     },
     "minEffort": {
       "type": "string",
-      "title": "Minimum effort",
-      "description": "Lowest effort the router may pick",
+      "title": "최소 Effort",
+      "description": "라우터가 고를 수 있는 가장 낮은 Effort",
       "default": "low",
       "options": [
         "low",
@@ -43,9 +43,9 @@
     },
     "maxEffort": {
       "type": "string",
-      "title": "Maximum effort",
-      "description": "Highest effort the router may pick",
-      "default": "max",
+      "title": "최대 Effort",
+      "description": "라우터가 고를 수 있는 가장 높은 Effort (기본 xhigh: 사용량 절약)",
+      "default": "xhigh",
       "options": [
         "low",
         "medium",
@@ -56,9 +56,11 @@
     },
     "logPrompts": {
       "type": "boolean",
-      "title": "Log prompts",
-      "description": "Keep the text of each prompt in the decision log (turn off for privacy: only model and effort are kept)",
+      "title": "프롬프트 기록",
+      "description": "결정 기록에 프롬프트 내용도 남길지 여부 (끄면 모델과 Effort만 기록)",
       "default": true
     }
-  }
+  },
+  "homepage": "https://github.com/wngur008-beep/ai-router",
+  "repository": "https://github.com/wngur008-beep/ai-router"
 }

@@ -16,8 +16,13 @@ const ACKNOWLEDGEMENTS = [
   'ok', 'okay', 'go', 'go on', 'go ahead', 'next', 'yes', 'y', 'thanks', 'thank you', 'thx', 'lgtm',
   'looks good', 'sounds good', 'perfect', 'great',
   'oui', 'merci', 'vas[- ]y', "d['’]?accord", 'parfait', 'super', 'top', 'nickel', 'allez', 'continue[zr]?', 'suite',
+  // Korean: short replies that only continue the previous task.
+  'ㅇㅋ+', 'ㅇㅇ+', 'ㄱ+', '고고', '응+', '웅', '어', '네+', '넹', '넵', '예', '옙', '오케이', '오키',
+  '좋아(요)?', '좋네(요)?', '좋습니다', '굿', '완벽(해|해요|합니다)?', '확인(했어|했어요|했습니다)?',
+  '고마워(요)?', '감사(해요|합니다)?', '땡큐', '그래(요)?', '다음',
+  '(계속|진행) ?(해|해 ?줘|해 ?주세요|하자|해 ?봐|해 ?보자)?', '그렇게 ?(해|해 ?줘|해 ?주세요|하자)',
 ].join('|')
-const FOLLOW_UP = new RegExp(`^(?:${ACKNOWLEDGEMENTS})(?:[\\s,.!]+(?:${ACKNOWLEDGEMENTS}))*[\\s.!]*$`, 'i')
+const FOLLOW_UP = new RegExp(`^(?:${ACKNOWLEDGEMENTS})(?:[\\s,.!~]+(?:${ACKNOWLEDGEMENTS}))*[\\s.!~ㅎㅋ]*$`, 'i')
 
 type Decision = {
   model: keyof typeof MODELS
@@ -77,16 +82,16 @@ export function isFollowUp(text: string): boolean {
 }
 
 export function summarize(entries: readonly LogEntry[]): string {
-  if (!entries.length) return 'auto-route log: no decision recorded yet'
+  if (!entries.length) return 'auto-route 기록: 아직 기록된 결정이 없어요'
   const counts = new Map<string, number>()
   for (const e of entries) counts.set(`${e.model}/${e.effort}`, (counts.get(`${e.model}/${e.effort}`) ?? 0) + 1)
   const skipped = entries.filter(e => e.source === 'follow-up').length
   const lines = [...counts].sort((a, b) => b[1] - a[1]).map(([k, n]) => `  ${k}: ${n}`)
   const last = entries.slice(-5).map(e => `  ${e.at.slice(0, 16)} ${e.model}/${e.effort} [${e.source}]${e.input ? ` ${e.input.slice(0, 60)}` : ''}`)
   return [
-    `auto-route log: ${entries.length} decisions (${skipped} without a router call)`,
+    `auto-route 기록: 결정 ${entries.length}개 (라우터 호출 없이 ${skipped}개)`,
     ...lines,
-    'Last 5:',
+    '최근 5개:',
     ...last,
   ].join('\n')
 }
@@ -111,16 +116,16 @@ export function holdModel(proposed: Decision, current: Decision | undefined, low
   if (!current || MODEL_ORDER.indexOf(proposed.model) >= MODEL_ORDER.indexOf(current.model) || lowerStreak + 1 >= DOWNGRADE_AFTER) {
     return { decision: proposed, lowerStreak: 0 }
   }
-  const reason = `${proposed.reason} (keeping ${current.model} to preserve the cache)`
+  const reason = `${proposed.reason} (캐시 유지를 위해 ${current.model} 유지)`
   return { decision: { ...proposed, model: current.model, reason }, lowerStreak: lowerStreak + 1 }
 }
 
 export function describeStatus(isEnabled: boolean, current: Decision | undefined, isPinned: boolean, options: Record<string, unknown>): string {
   return [
-    `auto-route: ${isEnabled ? 'enabled' : 'disabled'}`,
-    `decision: ${current ? `${current.model}/${current.effort}${isPinned ? ' (pinned)' : ` - ${current.reason}`}` : 'none yet'}`,
-    `limits: ${options.minModel ?? MODEL_ORDER[0]}/${options.minEffort ?? EFFORTS[0]} to ${options.maxModel ?? MODEL_ORDER.at(-1)}/${options.maxEffort ?? EFFORTS.at(-1)}`,
-    `prompts in the log: ${options.logPrompts === false ? 'no' : 'yes'}`,
+    `auto-route: ${isEnabled ? '켜짐' : '꺼짐'}`,
+    `현재 결정: ${current ? `${current.model}/${current.effort}${isPinned ? ' (고정됨)' : ` - ${current.reason}`}` : '아직 없음'}`,
+    `범위: ${options.minModel ?? MODEL_ORDER[0]}/${options.minEffort ?? EFFORTS[0]} ~ ${options.maxModel ?? MODEL_ORDER.at(-1)}/${options.maxEffort ?? EFFORTS.at(-1)}`,
+    `프롬프트 기록: ${options.logPrompts === false ? '안 함' : '함'}`,
   ].join('\n')
 }
 
@@ -162,7 +167,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'auto-route',
-      description: 'Automatic model and effort selection: on | off | status | pin <model> <effort> | unpin | log [clear]',
+      description: '모델·Effort 자동 선택: on | off | status | pin <모델> <effort> | unpin | log [clear]',
     })
 
     return next(e)
@@ -174,27 +179,27 @@ export const register: Register = (on, options) => {
 
     switch (action) {
       case 'log':
-        if (rest[0] === 'clear') return { text: `auto-route log cleared (${await clearLog(store)} decisions)` }
+        if (rest[0] === 'clear') return { text: `auto-route 기록을 지웠어요 (결정 ${await clearLog(store)}개)` }
         return { text: summarize(await readLog(store)) }
       case 'status':
         return { text: describeStatus(isEnabled, current, !!pinned, options) }
       case 'pin': {
         const [model, effort] = rest
         if (!Object.hasOwn(MODELS, model) || !EFFORTS.includes(effort as Decision['effort'])) {
-          return { text: 'usage: /auto-route pin <haiku|sonnet|opus> <low|medium|high|xhigh|max>' }
+          return { text: '사용법: /auto-route pin <haiku|sonnet|opus> <low|medium|high|xhigh|max>' }
         }
         pinned = current = clamp({ model, effort, reason: 'pinned' } as Decision, options)
         isEnabled = true
         history.length = 0
-        $.ui.status(`auto: ${pinned.model}/${pinned.effort} - pinned`)
+        $.ui.status(`auto: ${pinned.model}/${pinned.effort} - 고정됨`)
         const isCapped = pinned.model !== model || pinned.effort !== effort
-        return { text: `auto-route pinned to ${pinned.model}/${pinned.effort}${isCapped ? ` (${model}/${effort} requested, limited by the plugin options)` : ''}` }
+        return { text: `auto-route를 ${pinned.model}/${pinned.effort}(으)로 고정했어요${isCapped ? ` (${model}/${effort}를 요청했지만 플러그인 설정 범위로 제한됨)` : ''}` }
       }
       case 'unpin':
-        if (!pinned) return { text: 'auto-route: nothing is pinned' }
+        if (!pinned) return { text: 'auto-route: 고정된 설정이 없어요' }
         pinned = current = undefined
         $.ui.status(undefined)
-        return { text: 'auto-route unpinned, routing resumes with the next prompt' }
+        return { text: '고정을 풀었어요. 다음 프롬프트부터 자동 선택을 다시 해요' }
       case '':
       case 'on':
       case 'off':
@@ -204,9 +209,9 @@ export const register: Register = (on, options) => {
           history.length = 0
           $.ui.status(undefined)
         }
-        return { text: `auto-route ${isEnabled ? 'enabled' : 'disabled'}` }
+        return { text: `auto-route ${isEnabled ? '켜짐' : '꺼짐'}` }
       default:
-        return { text: 'usage: /auto-route [on|off|status|pin <model> <effort>|unpin|log [clear]]' }
+        return { text: '사용법: /auto-route [on|off|status|pin <모델> <effort>|unpin|log [clear]]' }
     }
   })
 
@@ -244,10 +249,10 @@ export const register: Register = (on, options) => {
     }
     $.ui.status(
       !current
-        ? 'auto: router unavailable, using session model'
+        ? 'auto: 라우터 응답 없음, 세션 모델 사용 중'
         : decision
           ? `auto: ${current.model}/${current.effort} - ${current.reason}`
-          : `auto: ${current.model}/${current.effort} (stale) - router unavailable`,
+          : `auto: ${current.model}/${current.effort} (이전 결정) - 라우터 응답 없음`,
     )
 
     return next(e)

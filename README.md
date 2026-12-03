@@ -1,3 +1,26 @@
+# ai-router (한국어 포크)
+
+[DoctorPok42/ai-router](https://github.com/DoctorPok42/ai-router)를 포크해서 한국어 사용과 사용량 절약에 맞게 고친 버전입니다. 원본과 같은 MIT 라이선스를 따릅니다.
+
+## 원본과 달라진 점
+
+- **한국어 후속 메시지 인식**: `ㅇㅋ`, `ㄱㄱ`, `응`, `네`, `좋아요`, `고마워`, `계속해줘`, `진행해 줘`, `그렇게 해줘` 같은 짧은 답은 Haiku를 부르지 않고 이전 결정을 그대로 씁니다. 뒤에 다른 요청이 붙으면(`응 근데 테스트도 추가해줘`) 평소처럼 다시 판단합니다.
+- **한국어 안내**: 상태줄, `/auto-route` 명령 결과, 플러그인 설정 화면이 한국어로 나옵니다.
+- **사용량 절약형 기본값**: Effort 상한 기본값을 `max`에서 `xhigh`로 낮췄고, 두 단계 사이에서 애매하면 낮은 쪽을 고르게 했습니다. 단, 여러 파일에 걸친 작업이나 원인이 불분명한 버그는 높은 쪽을 고릅니다. `max`는 가장 신중한 작업을 직접 요청했을 때만 씁니다.
+
+## 설치
+
+```sh
+git clone https://github.com/wngur008-beep/ai-router.git
+cd ai-router
+claude plugin marketplace add "$(pwd)/plugin"
+claude plugin install auto-route@ai-router-ko
+```
+
+원본 플러그인을 이미 설치했다면 먼저 `claude plugin uninstall auto-route`로 지우세요. 사용법은 아래 원본 설명과 같습니다.
+
+---
+
 # ai-router
 
 Automatic model and effort selection for every prompt in Claude Code.

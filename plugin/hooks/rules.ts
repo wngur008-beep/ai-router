@@ -25,7 +25,8 @@ Rules:
 - Short follow-ups that continue the previous task ("ok", "go", "continue", "fix it", "and the tests?") keep the previous decision unless they clearly change difficulty.
 - Switching model invalidates the prompt cache, so only change model when the difficulty clearly changed.
 - The prompt signals (length, files mentioned, attachments) hint at the scope of the work; they are not a reason by themselves.
-- When unsure between two levels, pick the higher one.`
+- When unsure between two levels, pick the lower one, unless the task spans many files, the cause of a bug is unclear, or a wrong answer would be costly: then pick the higher one.
+- Use max only when the user explicitly asks for the most careful work or the problem is exceptionally hard.`
 
 export const PROJECT_RULES_FILE = '.claude/auto-route.md'
 const PROJECT_RULES_MAX = 4000
